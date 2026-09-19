@@ -1,0 +1,34 @@
+### Task
+
+Answer the **question** according to the detailed **requirements** below.
+
+### Requirements
+
+1. **Systematic Framework/Reasoning Path:**
+
+	* Begin by outlining the **conceptual or procedural framework** that governs how to approach and solve this type of problem.
+	* Identify key principles, rules, or steps in reasoning.
+	* Clearly show the **reasoning path** that leads to the final conclusion.
+
+2. **Justification:**
+
+	* Clearly **explain why a specific answer or option** is correct.
+	* Compare it logically against other possible options or interpretations.
+
+3. **Code Illustration:**
+
+	* Provide a **concise, well-commented code example** that demonstrates the concept or verifies the reasoning in practice.
+
+4. **Common Confusions & Related Concepts:**
+
+	* Highlight any **similar or easily mistaken concepts**, clarifying how they differ.
+	* Optionally include mnemonic or practical distinctions.
+
+5. **Final Summary:**
+
+	* Conclude with a **clear and concise final answer**, summarizing:
+		* The correct choice or explanation
+	* Core takeaway(s) and key points to remember.
+	* **Tips and Tricks**
+
+### Question

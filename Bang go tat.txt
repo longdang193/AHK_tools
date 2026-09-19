@@ -1,0 +1,8 @@
+﻿;DO NOT DELETE THIS LINE*** version=1 ***
+ae:ä
+Ae:Ä
+oe:ö
+Oe:Ö
+ss:ß
+ue:ü
+Ue:Ü

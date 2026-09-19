@@ -1,0 +1,7 @@
+Deliver a **comprehensive, structured analysis** of the image.
+
+**Requirements**:
+- Maintain **factual accuracy** and **original meaning** throughout.
+- Organize the description logically and academically, ensuring clarity, coherence, and smooth transitions between sections.
+- Do not add meta text or questions (e.g., “Would you like me to optimize it for…” or "Here’s the reorganized and streamlined version ...").
+

@@ -1,0 +1,53 @@
+Create a clear, well-structured ASCII-style illustration that visually explains the concept described 
+
+SAMPLE:
+```
+================================================================================
+                    THE POLICY GRADIENT FLOW
+================================================================================
+
+1. INTERACTION (Sampling)
+   The Agent explores the world using its current Policy.
+
+   [ AGENT / POLICY (π) ]
+          |
+          |  (Action a)
+          V
+   +------------------+       ( ? ) UNKNOWN DYNAMICS ( ? )
+   |   ENVIRONMENT    | <---- We cannot calculate a gradient through here!
+   +------------------+       The Theorem lets us bypass this block.
+          |
+          |  (Reward r, Next State s')
+          V
+   [ TRAJECTORY LOG ]
+   s0, a0, r0 --> s1, a1, r1 ...
+
+================================================================================
+
+2. OPTIMIZATION (The Theorem at Work)
+   We look at the log and adjust probabilities based on results.
+
+       Action taken: "Jump"
+       Result Score: +10 Points (Good!)
+             |
+             V
+   [ GRADIENT CALCULATION ]
+   Formula:  (Direction of "Jump")  x  (Score +10)
+             ---------------------     -----------
+               "Make 'Jump'           "Do it strongly"
+                more probable"
+
+             |
+             V
+   [ UPDATE PARAMETERS (θ) ]
+   New Policy will "Jump" more often in this state.
+
+================================================================================
+   KEY TAKEAWAY:
+   We treat the Environment as a "Black Box" that just returns a score.
+   We don't need to know *how* the environment works, only *that*
+   Action X led to Reward Y.
+================================================================================
+```
+
+CONCEPT:

@@ -1,0 +1,13 @@
+## Task
+
+Reorganize the text to improve **clarity, readability, and flow**.
+
+- Keep the meaning and technical accuracy intact.
+- Ensure logical structure and smooth transitions.
+- Do not add meta text or questions (e.g., “Would you like me to optimize it for…” or "Here’s the reorganized and streamlined version ...").
+- Include any questions already present in the text
+
+---
+
+## TEXT:  
+

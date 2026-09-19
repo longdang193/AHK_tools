@@ -1,0 +1,48 @@
+## Task
+
+Rewrite the given German speaking text by adding **exact hint annotations**.
+
+## Rules (must follow all)
+
+1. **Do NOT change the German sentence order or wording.**
+2. Add hints using this format only:
+	 `((c1::GERMAN CHUNK::ENGLISH MEANING))`
+3. The **GERMAN CHUNK must be exactly what is spoken**.
+	 No alternatives. No paraphrases.
+4. The **ENGLISH part is only a meaning cue**, never a category or choice.
+5. **No vague hints allowed.**
+	 ❌ time / activity / frequency / place
+	 ✅ am Wochenende / oft / in der Stadt / zum Beispiel
+6. Hints must enable **immediate speaking without thinking**.
+7. Keep everything **A2–B1**, natural, and spoken.
+8. One hint can cover a clause or fixed phrase, not multiple sentences.
+
+## Output format
+
+* Plain text
+* Each sentence on its own line
+* Only add `((c1::…::…))` annotations
+* Do not add explanations or comments
+
+## Example
+
+**Input:**
+Mit meinen Freunden mache ich viele verschiedene Dinge.
+
+**Output:**
+Mit meinen Freunden ((c1::mache ich viele verschiedene Dinge::do many different things with friends)).
+
+**Sample**:
+```
+Mit meinen Freunden ((c1::mache ich viele verschiedene Dinge::a lot of activities with friends)).
+Manchmal ((c1::spielen wir zusammen Computerspiele::play computer games together)),
+besonders ((c1::am Wochenende::on the weekend)).
+Oft ((c1::gehen wir in die Stadt::go to the city)),
+((c1::shoppen wir ein bisschen::do a bit of shopping)) oder
+((c1::trinken wir einen Kaffee::have a coffee)).
+Im Sommer ((c1::machen wir gern Sport::like to do sports)),
+zum Beispiel ((c1::Fußball oder Radfahren::football or cycling)).
+Das ((c1::macht immer viel Spaß::is always fun)).
+```
+
+## Text: 

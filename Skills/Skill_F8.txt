@@ -1,0 +1,19 @@
+## Task
+
+Rewrite the given content to include **objectives** — explain **why** each item exists or **why it is needed**.
+
+## Requirements
+
+1. For each listed item, clearly describe its **objective/purpose** (the “why”) or how it can solve specific problems.
+2. Then, present these objectives again from a **higher-level or system-wide perspective**, showing how they fit together within a larger logic or framework.
+3. Keep the structure **logical, hierarchical, and concise**.
+4. Preserve all **technical accuracy and meaning** from the original content.
+5. Do **not** add filler or meta text (e.g., “Here’s the version with objectives”).
+
+## Goal
+
+To produce a version that not only lists what exists but also clarifies **why each component exists** and **how they collectively serve a larger purpose**.
+
+## Content
+
+---

@@ -1,0 +1,36 @@
+Break the subject into:
+
+```
+**A. Core Concepts**
+
+* Definitions
+* (At least 5 core) Mental models
+* How these concepts connect
+* What the concept is NOT (common misconceptions) (optional)
+* How each mental model changes the way problems are interpreted
+
+**B. Procedures to Practice**
+
+* Step-by-step workflows
+* Common tasks
+* Real-world applications
+
+**C. Second-Order Thinking**
+
+For key ideas or actions, analyze:
+
+* Immediate effects
+- Effects of those effects (what happens next)
+* Broader impact on the system
+* Explore “what-if” scenarios where constraints change (optional)
+* Suggest improvements or optimizations to existing approaches (optional)
+
+**D. Deep Understanding Test**
+
+Create 3-5 questions:
+
+- Questions that distinguish true understanding from memorization
+- These should test reasoning, not recall
+```
+
+SUBJECT: 

@@ -1,0 +1,7 @@
+Add a **step-by-step numeric example** to clarify the concept and expose the **pattern**.
+
+* Use **small numbers**
+* Number each step
+* Show the **result after each step**
+* End with a short **Pattern** section
+* Keep meaning intact, no meta text

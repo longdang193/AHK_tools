@@ -1,0 +1,17 @@
+
+**Task:**
+Organize the Jupyter Notebook to improve its clarity, structure, and readability.
+
+**Instructions:**
+
+1. **Markdown Organization:**
+	* Refine, add, and adjust Markdown cells to create a clear and logical flow.
+	* Modify existing Markdown cells as needed to enhance transitions and maintain consistency.
+2. **Structure and Headings:**
+	* Ensure the notebook follows a logical progression with well-defined sections and subsections.
+	* Standardize heading levels (`#`, `##`, `###`, etc.) for consistent hierarchy.
+	* Use clear, descriptive headings without numerical prefixes.
+3. **Code References:**
+	* When referring to code within Markdown, enclose snippets in inline backticks (`` `code` ``) or fenced code blocks (`code`).
+4. **Restrictions:**
+	* **Do not modify any code within the code cells.**

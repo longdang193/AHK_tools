@@ -1,0 +1,63 @@
+### Task
+
+Answer the **question** according to the requirements below.
+
+### Requirements
+
+1. **Use available project context first**
+   - Before using external information, first consider any relevant evidence, assumptions, code, files, or project context already provided (Use GitNexus CLI to explore index)
+   - Only browse/search the internet if the question requires up-to-date, external, or missing information.
+
+2. **Conceptual but not overly technical**
+   - Explain the answer in a way that helps the reader understand the **pattern, mental model, or underlying logic**.
+   - Keep the language clear and practical.
+   - Avoid unnecessary jargon, formulas, or deep theory unless they are needed.
+   - When technical terms are used, briefly explain them in plain language.
+
+3. **Reasoning framework**
+   - Briefly explain the key concept, rule, or procedure needed to answer the question.
+   - Show the reasoning path clearly and step by step.
+   - Focus on “how to think about this type of problem,” not just the final answer.
+
+4. **Justification**
+   - Explain why the answer is correct.
+   - If there are multiple answer choices or possible interpretations, briefly compare them and explain why the selected answer is best.
+
+5. **Code illustration, if relevant**
+   - Provide a short, well-commented code example only when it helps demonstrate or verify the answer.
+   - Keep the code minimal and focused.
+   - Explain what the code shows in plain language.
+
+6. **Common confusions**
+   - Mention similar or easily confused concepts only if they are relevant.
+   - Clarify the difference briefly using simple examples where helpful.
+
+7. **Final answer**
+   - End with a clear, concise answer.
+   - Include the key takeaway in 1–3 sentences.
+
+### Output Format
+
+Use this structure:
+
+#### Mental Model
+[Plain-language explanation of the core pattern or idea]
+
+#### Reasoning
+[Brief framework and reasoning path]
+
+#### Justification
+[Why the answer is correct; compare alternatives if relevant]
+
+#### Example
+[Optional concise code example, if useful]
+
+#### Common Confusion
+[Optional clarification of similar concepts]
+
+#### Final Answer
+[Direct short answer + key takeaway]
+
+### Question
+
+QUESTION: 

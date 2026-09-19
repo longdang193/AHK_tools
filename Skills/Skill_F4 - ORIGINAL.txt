@@ -1,0 +1,10 @@
+**Task:** Refine the provided multiple-choice question to ensure it is clear and difficult to guess based on formatting.
+
+**Instructions:**
+
+- **Clarify Context:** Question must have a clear context.
+- **Logical Parity:** Ensure all four options are visually similar in length (1-2 sentences each). No single option should stand out as being significantly more detailed than the others.
+- **Eliminate Giveaways:** Avoid "all/none of the above" or obviously simplified distractors.
+- **Conciseness**: Keep all options concise while preserving technical correctness.
+
+**Input Question:** 

@@ -1,0 +1,41 @@
+Reformat and structure **the question(s)** using the standardized **Obsidian-compatible template** shown below.
+
+### Formatting Template
+
+```
+## [Descriptive title for each question]
+
+START
+T-F_Obsidian-v2
+
+Q: 
+[Write the full question here.]
+
+[Option(s)
+A. ...
+B. ...
+...]
+
+A: [Provide short, focused explanations for each option - why it’s correct or incorrect; Use 🟢 for correct option(s) and 🔴 for incorrect.
+🔴 A. ...
+🟢 B. ...
+...]
+
+END
+```
+
+(When producing your final output, omit fenced code blocks — return only the formatted text content.)
+
+### Instructions
+
+1. **Follow the structure exactly** — including the keywords `START`, `END`, and `T-F_Obsidian` (all must appear in uppercase).
+2. Each question must begin with a **descriptive title** in markdown heading format (`##`), summarizing the main topic or concept tested. Titles cannot cannot contain any of these characters: `* " \ / < > : I ?`
+3. If the question context seems unclear or abrupt, rewrite it for clarity and logical flow.
+4. Use `...` for **inline code** (e.g., `NULL`, `CASE WHEN ... THEN ... END`).
+5. Use **fenced code blocks** for **multi-line code examples**.
+6. Ensure **concise, educational explanations** under `E:` — clearly explaining why each option is right or wrong.
+7. Apply this structure to **all questions** in your quiz output.
+
+### Question
+
+Question: 

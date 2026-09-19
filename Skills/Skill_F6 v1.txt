@@ -1,0 +1,7 @@
+## Task
+
+Rewrite the following question into a short-answer question that includes enough context and data for someone to solve it clearly.
+
+NOTE: Do not add meta text or questions (e.g., “Would you like me to optimize it for…” or "Here’s the reorganized and streamlined version ...").
+
+## Original Question: 
