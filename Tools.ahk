@@ -605,27 +605,27 @@ GetSelectedText() {
     A_Clipboard := ClipSaved
 }
 
-; Shift + Win + Z => Wrap selected text in |(c1:: ... |)
+; Shift + Win + Z
+; Wrap selected text: INSTARTc1::text::INEND
+
 #+z::{
     ClipSaved := ClipboardAll()
-    A_Clipboard := ""
-    Send "^c"
-    if !ClipWait(1) {
-        A_Clipboard := ClipSaved
-        return
+
+    try {
+        A_Clipboard := ""
+        Send "^c"
+
+        if !ClipWait(1)
+            return
+
+        text := A_Clipboard
+
+        if (Trim(text) = "")
+            return
+
+        SendText "INSTARTc1::" text "::INEND"
     }
-
-    text := Trim(A_Clipboard)
-    if (text = "") {
+    finally {
         A_Clipboard := ClipSaved
-        return
     }
-
-    wrapped := "|(c1::" text "|)"
-    A_Clipboard := wrapped
-    ClipWait()
-    Send "^v"
-
-    Sleep 100
-    A_Clipboard := ClipSaved
 }
