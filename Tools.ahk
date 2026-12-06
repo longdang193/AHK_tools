@@ -555,16 +555,19 @@ NormalizeQuickNoteField(value) {
 
 GetSelectedText() {
     ClipSaved := ClipboardAll()
-    A_Clipboard := ""
-    Send "^c"
-    if !ClipWait(1) {
-        A_Clipboard := ClipSaved
-        return ""
-    }
+    try {
+        A_Clipboard := ""
+        SendLevel(1)
+        Send "^c"
+        SendLevel(0)
+        if !ClipWait(1)
+            return ""
 
-    selectedText := A_Clipboard
-    A_Clipboard := ClipSaved
-    return selectedText
+        return A_Clipboard
+    } finally {
+        SendLevel(0)
+        A_Clipboard := ClipSaved
+    }
 }
 
 #HotIf WinActive("Quick Note ahk_class AutoHotkeyGUI")
