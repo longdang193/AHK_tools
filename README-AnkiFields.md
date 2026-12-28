@@ -20,8 +20,12 @@ hotkeys. It does not use or require an AI provider.
 The note type must already contain all five fields. No fields, notes,
 cards, tags, or media are created. There is no assumption about field
 order, deck, or note type. An unsaved Add Cards note is not supported.
-If Anki reports an uncertain write or the note changes, inspect the note
-before running the script again.
+Read-back verification compares the complete saved HTML and text, decoding
+all JSON Unicode escapes (including em dashes and emoji) and accepting only
+Anki's normal NFC Unicode composition. A real content or markup mismatch
+still reports the affected field and never retries a write. If Anki reports
+an uncertain write or the note changes, inspect the note before running the
+script again.
 
 ## Expected selection
 
@@ -66,3 +70,10 @@ For an interactive smoke test on an available desktop, append `--capture` to
 its command. That mode briefly opens a synthetic foreground selection, invokes the same
 capture handler with an alternate hotkey, verifies the preview and cancels.
 All requests are mocked; it cannot change real Anki notes.
+
+To exercise the same HTTP read-back against the locally installed Anki
+backend, use the optional `--anki-packages` argument with the Anki installation's
+`app_packages` directory. This creates a temporary, disposable collection,
+not the user's collection. The fixture verifies exactly one update containing
+an escaped em dash, emoji, a literal Unicode escape, bold markup and a
+decomposed German umlaut, which Anki stores in composed NFC form.

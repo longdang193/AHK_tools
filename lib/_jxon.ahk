@@ -66,25 +66,10 @@ Jxon_Load(&src, args*) {
 				if !i ? (pos--, next := "'") : 0
 					continue
 
-				pos := i ; update pos
-
-				val := StrReplace(val, "\/", "/")
-				val := StrReplace(val, '\"', '"')
-				, val := StrReplace(val, "\b", "`b")
-				, val := StrReplace(val, "\f", "`f")
-				, val := StrReplace(val, "\n", "`n")
-				, val := StrReplace(val, "\r", "`r")
-				, val := StrReplace(val, "\t", "`t")
-
-				i := 0
-				while i := InStr(val, "\",, i+1) {
-					if (SubStr(val, i+1, 1) != "u") ? (pos -= StrLen(SubStr(val, i)), next := "\") : 0
-						continue 2
-
-					xxxx := Abs("0x" . SubStr(val, i+2, 4)) ; \uXXXX - JSON unicode escape sequence
-					if (xxxx < 0x100)
-						val := SubStr(val, 1, i-1) . Chr(xxxx) . SubStr(val, i+6)
-				}
+                ; Decode once from the original JSON string, including all Unicode
+                ; escapes. Never re-interpret a literal backslash as an escape.
+                val := Jxon_DecodeString(SubStr(src, pos+1, i-pos-1))
+                pos := i ; update pos
 
 				if is_key {
 					key := val, next := ":"
@@ -115,4 +100,49 @@ Jxon_Load(&src, args*) {
 	}
 
 	return tree[1]
+}
+
+
+; JSON strings may escape any BMP scalar or a supplementary scalar as a
+; UTF-16 surrogate pair. Reject malformed escapes instead of changing text.
+Jxon_DecodeString(raw) {
+    out := "", cursor := 1
+    if RegExMatch(raw, "[\x00-\x1F]")
+        throw Error("Unescaped control character in JSON string.")
+    while p := InStr(raw, "\", true, cursor) {
+        out .= SubStr(raw, cursor, p-cursor)
+        escaped := SubStr(raw, p+1, 1)
+        cursor := p+2
+        switch escaped {
+            case '"', "\", "/": out .= escaped
+            case "b": out .= "`b"
+            case "f": out .= "`f"
+            case "n": out .= "`n"
+            case "r": out .= "`r"
+            case "t": out .= "`t"
+            case "u":
+                hex := SubStr(raw, cursor, 4)
+                if !RegExMatch(hex, "i)^[0-9a-f]{4}$")
+                    throw Error("Invalid JSON Unicode escape.")
+                cp := Integer("0x" hex)
+                cursor += 4
+                if cp >= 0xD800 && cp <= 0xDBFF {
+                    lowHex := SubStr(raw, cursor+2, 4)
+                    if !(SubStr(raw, cursor, 2) == "\u") || !RegExMatch(lowHex, "i)^[0-9a-f]{4}$")
+                        throw Error("Invalid JSON Unicode surrogate pair.")
+                    low := Integer("0x" lowHex)
+                    if low < 0xDC00 || low > 0xDFFF
+                        throw Error("Invalid JSON Unicode surrogate pair.")
+                    cp := 0x10000 + (cp-0xD800)*0x400 + low-0xDC00
+                    cursor += 6
+                } else if cp >= 0xDC00 && cp <= 0xDFFF {
+                    throw Error("Unpaired JSON Unicode surrogate.")
+                }
+                if cp = 0
+                    throw Error("JSON null character cannot be represented in a field.")
+                out .= Chr(cp)
+            default: throw Error("Invalid JSON string escape.")
+        }
+    }
+    return out SubStr(raw, cursor)
 }

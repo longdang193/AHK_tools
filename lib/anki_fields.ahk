@@ -251,14 +251,38 @@ AnkiFieldsApply(call, before, chosen) {
     }
     if chosen.Count = 0
         throw Error("No fields selected.")
-    for name in chosen {
+    for name, value in chosen {
         if !before.values.Has(name)
             throw Error("Invalid destination field.")
+        ; Do not silently drop unsupported controls in the JSON serializer.
+        if RegExMatch(value, "[\x00-\x08\x0B\x0C\x0E-\x1F]")
+            throw Error("Unsupported control character in " name ". No fields were written.")
     }
     call.Call("updateNoteFields", Map("note", Map("id", before.id, "fields", chosen)))
     saved := AnkiFieldsSnapshot(call, before.id, chosen)
     for name, newValue in chosen {
-        if !(saved.values[name] == newValue)
-            throw Error("Anki did not return the expected saved value. Inspect the note before retrying.")
+        if !AnkiFieldsSavedEqual(saved.values[name], newValue)
+            throw Error("Anki read-back differs in field " name ". The note may have been updated.")
     }
+}
+
+; Anki's native storage canonicalizes Unicode to NFC. Compare complete
+; strings, including all markup, accepting only canonical composition.
+; The pre-write old-value check remains exact to avoid overwriting edits.
+AnkiFieldsSavedEqual(actual, expected) {
+    if actual == expected
+        return true
+    return AnkiFieldsNfc(actual) == AnkiFieldsNfc(expected)
+}
+
+AnkiFieldsNfc(value) {
+    if value = ""
+        return value
+    length := StrLen(value)
+    needed := DllCall("Normaliz\NormalizeString", "Int", 1, "WStr", value, "Int", length, "Ptr", 0, "Int", 0, "Int")
+    if needed <= 0
+        return value
+    normalizedBuffer := Buffer(needed*2)
+    count := DllCall("Normaliz\NormalizeString", "Int", 1, "WStr", value, "Int", length, "Ptr", normalizedBuffer.Ptr, "Int", needed, "Int")
+    return count > 0 ? StrGet(normalizedBuffer, count, "UTF-16") : value
 }

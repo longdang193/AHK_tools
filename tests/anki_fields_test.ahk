@@ -59,6 +59,34 @@ try {
     api.fields.Delete("en_2")
     Reject(() => AnkiFieldsSnapshot(api, 101, result), "missing destination field")
     Check(InStr(AnkiFieldsJson(Map("id", 101, "text", "Persönlichkeit")), '"text":"Persönlichkeit"') > 0, "UTF-8 request preserving text")
+    ; Real AnkiConnect serializes non-ASCII text as JSON escapes, including
+    ; the em dash that caused the false failure on the user's current note.
+    rawJson := '["\u2014","\u00fc","\uD83D\uDE00","\\u2014","\\","\"","a\nb"]'
+    values := Jxon_Load(&rawJson)
+    Check(values[1] == Chr(0x2014), "escaped em dash decoded")
+    Check(values[2] == Chr(0xFC), "escaped umlaut decoded")
+    Check(values[3] == Chr(0x1F600), "escaped supplementary character decoded")
+    Check(values[4] == "\u2014" && values[5] == "\", "literal backslash not double decoded")
+    Check(values[6] == '"' && values[7] == "a`nb", "quote and newline escapes decoded")
+    Reject(() => Jxon_DecodeString("\uD83D"), "unpaired high surrogate rejected")
+    Reject(() => Jxon_DecodeString("\uDE00"), "unpaired low surrogate rejected")
+    Reject(() => Jxon_DecodeString("\u20G4"), "malformed Unicode escape rejected")
+    Check(AnkiFieldsSavedEqual("f" Chr(0xFC) "r <b>Wort</b>", "fu" Chr(0x0308) "r <b>Wort</b>"), "NFC composition equivalent")
+    Check(!AnkiFieldsSavedEqual("f" Chr(0xFC) "r Wort", "fu" Chr(0x0308) "r <b>Wort</b>"), "markup changes still rejected")
+    Check(!AnkiFieldsSavedEqual("Wort", "wort"), "case changes still rejected")
+    normal := FakeAnki()
+    normal.selected := [101], normal.reviewActive := false, normal.normalize := true
+    before := AnkiFieldsSnapshot(normal, 101, result)
+    expected := "fu" Chr(0x0308) "r <b>Wort</b> " Chr(0x2014)
+    AnkiFieldsApply(normal, before, Map("de_2", expected))
+    Check(normal.writes = 1 && normal.fields["de_2"]["value"] == "f" Chr(0xFC) "r <b>Wort</b> " Chr(0x2014), "native-style NFC storage accepted after one write")
+    before := AnkiFieldsSnapshot(normal, 101, result)
+    normal.tamper := true
+    Reject(() => AnkiFieldsApply(normal, before, Map("de_2", "<b>Different word</b>")), "changed markup after write rejected")
+    Check(normal.writes = 2, "unverified write never retried")
+    before := AnkiFieldsSnapshot(normal, 101, result)
+    Reject(() => AnkiFieldsApply(normal, before, Map("de_2", "abc" Chr(1))), "unsupported control rejected before write")
+    Check(normal.writes = 2, "no write when unsupported control present")
     FileAppend count " checks passed.`n", "*"
 } catch Error as err {
     FileAppend err.Message " line " err.Line "`n", "**"
@@ -86,6 +114,8 @@ class FakeAnki {
     selected := []
     reviewActive := true
     writes := 0
+    normalize := false
+    tamper := false
     fields := Map()
     __New() {
         for name in ["meaning_2","de_2","en_2","think","see_also","unrelated"]
@@ -101,7 +131,7 @@ class FakeAnki {
             case "updateNoteFields":
                 this.writes++
                 for name, value in params["note"]["fields"]
-                    this.fields[name]["value"] := value
+                    this.fields[name]["value"] := this.tamper ? RegExReplace(value, "<[^>]+>") : this.normalize ? StrReplace(value,"u" Chr(0x0308),Chr(0xFC)) : value
                 return ""
             default: throw Error("Unsupported mock action")
         }
