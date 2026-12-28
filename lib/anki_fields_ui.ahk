@@ -35,16 +35,20 @@ AnkiFieldsCapture(call := unset) {
     } finally busy := false
 }
 
-AnkiFieldsPreview(call, before, fields) {
+AnkiFieldsPreview(call, before, fields, activate := true) {
     ; Existing values are never preselected. User sees the raw HTML that Anki
     ; will receive, including explicit bold/italic tags.
     preview := Gui("+AlwaysOnTop +OwnDialogs", "Anki note fields")
     preview.SetFont("s10", "Segoe UI")
     preview.AddText("w680", "Note " before.id " · " before.model "`nFirst field: " before.summary)
-    preview.AddText("w680", "Review the values below. Existing nonempty fields are unchecked to prevent accidental replacement.")
+    preview.AddText("w680", "Only captured fields are shown. Existing nonempty fields are unchecked to prevent accidental replacement.")
     choices := Map()
     details := ""
-    for name in ["meaning_2", "de_2", "en_2", "think", "see_also"] {
+    destinations := AnkiFieldsDestinations()
+    for section in ["meaning", "example", "translation", "note", "related"] {
+        name := destinations[section]
+        if !fields.Has(name)
+            continue
         old := before.values[name]
         same := old == fields[name]
         options := (same ? "Disabled " : "") (old = "" && !same ? "Checked" : "")
@@ -62,7 +66,7 @@ AnkiFieldsPreview(call, before, fields) {
     cancel.OnEvent("Click", (*) => preview.Destroy())
     apply.OnEvent("Click", (*) => AnkiFieldsConfirm(preview, call, before, fields, choices, apply))
     hwnd := preview.Hwnd
-    preview.Show("AutoSize Center")
+    preview.Show("AutoSize Center" (activate ? "" : " NA"))
     ; Wait until preview closes so another capture cannot target a different
     ; Anki note while this operation is pending.
     WinWaitClose("ahk_id " hwnd)

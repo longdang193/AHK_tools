@@ -16,24 +16,28 @@ parser.add_argument("--anki-packages", type=pathlib.Path)
 args = parser.parse_args()
 expected = "fu\u0308r <b>Wort</b> \u2014 \U0001f600 literal \\u2014"
 normalized = unicodedata.normalize("NFC", expected)
-state = {"de_2": "", "writes": 0}
+expected_meaning = "erfassen = to record, register, or collect (data, facts, or items)"
+state = {"meaning": "Synthetic fixture", "de_1": "", "en_1": "Existing translation", "writes": 0}
 collection = None
 native_id = None
 
 
-def save(value):
+def save(fields):
     if collection is None:
-        state["de_2"] = unicodedata.normalize("NFC", value)
+        state["meaning"] = fields["meaning"]
+        state["de_1"] = unicodedata.normalize("NFC", fields["de_1"])
     else:
         note = collection.get_note(native_id)
-        note["Back"] = value
+        note["Front"] = fields["meaning"]
+        note["Back"] = fields["de_1"]
         collection.update_note(note)
 
 
 def read():
     if collection is None:
-        return state["de_2"]
-    return collection.get_note(native_id)["Back"]
+        return state["meaning"], state["de_1"]
+    note = collection.get_note(native_id)
+    return note["Front"], note["Back"]
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
@@ -51,13 +55,18 @@ class Handler(http.server.BaseHTTPRequestHandler):
             result = False
         elif action == "updateNoteFields":
             note = data["params"]["note"]
-            if note != {"id": 101, "fields": {"de_2": expected}}:
+            if note != {"id": 101, "fields": {"meaning": expected_meaning, "de_1": expected}}:
                 error = "Unexpected UTF-8 note payload"
             else:
-                save(note["fields"]["de_2"])
+                save(note["fields"])
                 state["writes"] += 1
         elif action == "notesInfo":
-            result = [{"noteId": 101, "modelName": "Fixture", "fields": {"de_2": {"value": read(), "order": 0}}}]
+            meaning, example = read()
+            result = [{"noteId": 101, "modelName": "Fixture", "fields": {
+                "meaning": {"value": meaning, "order": 0},
+                "de_1": {"value": example, "order": 1},
+                "en_1": {"value": state["en_1"], "order": 2},
+            }}]
         else:
             error = "Unexpected action"
         # Installed AnkiConnect sends non-ASCII as \uXXXX, including surrogate pairs.
@@ -97,7 +106,8 @@ with tempfile.TemporaryDirectory(prefix="anki-fields-transport-") as temp:
                 print(stderr.decode("utf-8", errors="replace"))
                 if proc.returncode:
                     raise RuntimeError(f"AHK transport failed ({proc.returncode})")
-                assert read() == normalized
+                assert read() == (expected_meaning, normalized)
+                assert state["en_1"] == "Existing translation"
                 assert state["writes"] == 1
                 print("PASS: one verified write; " + ("native Anki scratch backend" if collection else "mock NFC backend"))
             finally:

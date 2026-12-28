@@ -9,6 +9,7 @@ SetTitleMatchMode 3
 ; All Anki calls go to a fake object. Any write is a test failure.
 prior := WinExist("A")
 fixture := 0
+partialMode := A_Args.Length && A_Args[1] = "--partial"
 sample := "
 (
 [Meaning 1] die Persönlichkeit = personality / character
@@ -16,6 +17,8 @@ sample := "
 [Note for Meaning 1] Unlike English personality (Persönlichkeit haben).
 Related word: die Person = person. Die Person names a human being.
 )"
+if partialMode
+    sample := "[Meaning 2] erfassen = to record, register, or collect (data, facts, or items)`n[Note for Meaning 2] Neutral, formal, and technical register."
 fake := FixtureAnki()
 SetTimer CheckPreview, 100
 SetTimer (*) => Finish(1, "Timed out waiting for preview"), -10000
@@ -38,7 +41,7 @@ if A_Args.Length && A_Args[1] = "--capture" {
     ; Regression test without foreground keyboard dependence.
     fields := AnkiFieldsParse(sample)
     before := AnkiFieldsSnapshot(fake, AnkiFieldsCurrentNote(fake), fields)
-    AnkiFieldsPreview(fake, before, fields)
+    AnkiFieldsPreview(fake, before, fields, false)
 }
 CaptureFixture() {
     global fixture, sourceCtrl, fake
@@ -50,7 +53,7 @@ CaptureFixture() {
 }
 
 CheckPreview() {
-    global fake
+    global fake, partialMode
     pid := DllCall("GetCurrentProcessId", "UInt")
     errorWindow := WinExist("Anki note fields ahk_class #32770 ahk_pid " pid)
     if errorWindow {
@@ -65,23 +68,42 @@ CheckPreview() {
     try {
         title := "ahk_id " hwnd
         details := ControlGetText("Edit1", title)
-        if !InStr(details, "New: die Persönlichkeit = personality / character")
-            throw Error("Meaning missing from preview.")
-        if !InStr(details, "herzliche <b>Persönlichkeit</b>")
-            throw Error("Bold expression missing from preview.")
-        if !InStr(details, "Existing: Existing fixture note")
-            throw Error("Existing value missing from preview.")
-        if ControlGetChecked("Button1", title) != 1
-            throw Error("Empty meaning field should be preselected.")
-        if ControlGetChecked("Button4", title) != 0
-            throw Error("Existing think field should not be preselected.")
+        if partialMode {
+            if !InStr(details, "New: erfassen = to record, register, or collect")
+                throw Error("Meaning 2 not mapped to meaning in partial preview.")
+            if !InStr(details, "New: Neutral, formal, and technical register.")
+                throw Error("Captured note missing from partial preview.")
+            for _, absent in ["de_1", "en_1", "see_also"] {
+                if InStr(details, absent)
+                    throw Error("Uncaptured field appeared in preview: " absent)
+            }
+            if ControlGetText("Button1", title) != "meaning" || ControlGetChecked("Button1", title) != 1
+                throw Error("Captured empty meaning destination should be checked.")
+            if !InStr(ControlGetText("Button2", title), "think") || ControlGetChecked("Button2", title) != 0
+                throw Error("Existing think should not be preselected.")
+            if ControlGetText("Button3", title) != "Fill selected fields" || ControlGetText("Button4", title) != "Cancel"
+                throw Error("Partial preview contains unexpected destination controls.")
+            cancelButton := "Button4"
+        } else {
+            if !InStr(details, "New: die Persönlichkeit = personality / character")
+                throw Error("Meaning missing from preview.")
+            if !InStr(details, "herzliche <b>Persönlichkeit</b>")
+                throw Error("Bold expression missing from preview.")
+            if !InStr(details, "Existing: Existing fixture note")
+                throw Error("Existing value missing from preview.")
+            if ControlGetText("Button1", title) != "meaning" || ControlGetChecked("Button1", title) != 1
+                throw Error("Empty meaning field should be preselected.")
+            if ControlGetChecked("Button4", title) != 0
+                throw Error("Existing think field should not be preselected.")
+            cancelButton := "Button7"
+        }
         if fake.writes != 0 || fake.reads != 1
             throw Error("Unexpected fake API calls.")
-        ControlClick "Button7", title,,,, "NA"
+        ControlClick cancelButton, title,,,, "NA"
         Sleep 200
         if WinExist(title)
             throw Error("Cancel failed to close preview.")
-        Finish(0, "PASS: real preview with safe defaults, cancellation, zero writes.")
+        Finish(0, partialMode ? "PASS: native partial preview only captured meaning and think; cancellation, zero writes." : "PASS: real preview with safe defaults, cancellation, zero writes.")
     } catch Error as err {
         if WinExist("ahk_id " hwnd)
             WinClose "ahk_id " hwnd
@@ -92,7 +114,7 @@ CheckPreview() {
 Finish(code, message) {
     global fixture, prior
     try fixture.Destroy()
-    if prior && WinExist("ahk_id " prior)
+    if IsObject(fixture) && prior && WinExist("ahk_id " prior)
         WinActivate "ahk_id " prior
     FileAppend message "`n", code = 0 ? "*" : "**"
     ExitApp code
@@ -108,7 +130,7 @@ class FixtureAnki {
             case "notesInfo":
                 this.reads++
                 fields := Map()
-                for name in ["meaning_2", "de_2", "en_2", "think", "see_also"]
+                for name in ["meaning", "de_1", "en_1", "think", "see_also"]
                     fields[name] := Map("value", name = "think" ? "Existing fixture note" : "", "order", A_Index-1)
                 return [Map("noteId", 101, "modelName", "Fixture", "fields", fields)]
             case "updateNoteFields":

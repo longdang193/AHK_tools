@@ -1,8 +1,16 @@
-#Requires AutoHotkey v2.0
+﻿#Requires AutoHotkey v2.0
 #Include _jxon.ahk
 
-; Parse the selection without a model call. Only one complete meaning block is
-; accepted: the five destination field names are deliberately fixed.
+; Keep the destination names in one place. Both parsing and preview use this
+; map, independent of the selected source meaning number.
+AnkiFieldsDestinations() {
+    return Map("meaning", "meaning", "example", "de_1", "translation", "en_1",
+        "note", "think", "related", "see_also")
+}
+
+; Accept a single numbered meaning block, including incomplete selections.
+; Unselected or empty sections produce no destination keys and cannot clear
+; existing note fields. A malformed supplied section is still rejected.
 AnkiFieldsParse(text) {
     text := Trim(StrReplace(StrReplace(text, "`r`n", "`n"), "`r", "`n"), " `t`n")
     text := RegExReplace(text, "^\x60{3}[^\n]*\n|\n\x60{3}$")
@@ -14,13 +22,18 @@ AnkiFieldsParse(text) {
         if RegExMatch(line, "i)^\*{0,2}\[(Meaning|Example for Meaning|Note for Meaning)\s+(\d+)\]\*{0,2}\s*(.*)$", &m) {
             key := StrLower(m[1])
             if number != "" && m[2] != number
-                throw Error("Select just one complete meaning block.")
+                throw Error("Select just one meaning block (all numbered headings must agree).")
             number := m[2]
             current := key
             if sections.Has(key)
                 throw Error("Duplicate section: " key)
             sections[key] := m[3]
-        } else if RegExMatch(line, "i)^\*{0,2}Related words?:\*{0,2}\s*(.*)$", &m) {
+        } else if RegExMatch(line, "i)^(?:#{1,6}\s+)?\*{0,2}Meaning\s+(\d+)\*{0,2}\s*$", &m) {
+            ; Some selection tools include the rendered section title too.
+            if current != "" || (number != "" && m[1] != number)
+                throw Error("Select just one meaning block (all numbered headings must agree).")
+            number := m[1]
+        } else if RegExMatch(line, "i)^\*{0,2}Related words?\*{0,2}:\*{0,2}\s*(.*)$", &m) {
             current := "related"
             if sections.Has(current)
                 throw Error("Duplicate related-word section.")
@@ -33,61 +46,80 @@ AnkiFieldsParse(text) {
             throw Error("Select only the structured meaning block.")
         }
     }
-    for key in ["meaning", "example for meaning", "note for meaning", "related"] {
-        if !sections.Has(key) || Trim(sections[key], " `t`n") = ""
-            throw Error("Missing section: " key)
-        sections[key] := Trim(sections[key], " `t`n")
+    result := Map()
+    destinations := AnkiFieldsDestinations()
+    target := "", expression := "", english := ""
+    meaning := AnkiFieldsSection(sections, "meaning")
+    if meaning != "" {
+        if !RegExMatch(meaning, "s)^(.+?)\s*=\s*(.+)$", &m)
+            throw Error("Meaning must contain the expression and its meaning separated by =.")
+        expression := AnkiFieldsPlain(m[1])
+        target := RegExReplace(expression, "i)^(der|die|das|ein|eine)\s+")
+        english := Trim(StrSplit(AnkiFieldsPlain(m[2]), "/")[1])
+        result[destinations["meaning"]] := AnkiFieldsFormat(meaning)
     }
-    meaning := sections["meaning"]
-    if !RegExMatch(meaning, "s)^(.+?)\s*=\s*(.+)$", &m)
-        throw Error("Meaning must contain the expression and its meaning separated by =.")
-    target := AnkiFieldsPlain(m[1])
-    target := RegExReplace(target, "i)^(der|die|das|ein|eine)\s+")
-    english := Trim(StrSplit(AnkiFieldsPlain(m[2]), "/")[1])
-    pair := AnkiFieldsSplitExample(sections["example for meaning"])
-    note := sections["note for meaning"]
-    related := sections["related"]
-    ; Never infer new example text. Explicit Markdown wins; otherwise bold
-    ; an exact lexical occurrence, not a substring of a different word.
-    de := AnkiFieldsFormat(pair[1], "b", [target])
-    think := AnkiFieldsFormat(note, "i", [english], true, target)
-    relatedTerms := []
-    if RegExMatch(related, "s)^([^=\n]+?)\s*=", &match)
-        relatedTerms.Push(AnkiFieldsPlain(match[1]))
-    relatedTerms.Push(AnkiFieldsPlain(m[1]))
-    ; Keep the definition before the first full stop plain; highlight mentions
-    ; in the subsequent explanatory prose.
-    firstStop := InStr(related, ".")
-    if firstStop
-        seeAlso := AnkiFieldsFormat(SubStr(related, 1, firstStop)) AnkiFieldsFormat(SubStr(related, firstStop+1), "i", relatedTerms)
-    else
-        seeAlso := AnkiFieldsFormat(related)
-    return Map("meaning_2", AnkiFieldsFormat(meaning), "de_2", de,
-        "en_2", AnkiFieldsFormat(pair[2]), "think", think, "see_also", seeAlso)
+    example := AnkiFieldsSection(sections, "example for meaning")
+    if example != "" {
+        pair := AnkiFieldsSplitExample(example)
+        ; Never infer new example text. Explicit Markdown wins; otherwise bold
+        ; an exact lexical occurrence, not a substring of a different word.
+        if pair[1] != ""
+            result[destinations["example"]] := AnkiFieldsFormat(pair[1], "b", [target])
+        if pair[2] != ""
+            result[destinations["translation"]] := AnkiFieldsFormat(pair[2])
+    }
+    note := AnkiFieldsSection(sections, "note for meaning")
+    if note != ""
+        result[destinations["note"]] := AnkiFieldsFormat(note, "i", [english], true, target)
+    related := AnkiFieldsSection(sections, "related")
+    if related != "" {
+        relatedTerms := []
+        if RegExMatch(related, "s)^([^=\n]+?)\s*=", &match)
+            relatedTerms.Push(AnkiFieldsPlain(match[1]))
+        if expression != ""
+            relatedTerms.Push(expression)
+        ; Keep the definition before the first full stop plain; highlight
+        ; mentions in the subsequent explanatory prose.
+        firstStop := InStr(related, ".")
+        if firstStop
+            seeAlso := AnkiFieldsFormat(SubStr(related, 1, firstStop)) AnkiFieldsFormat(SubStr(related, firstStop+1), "i", relatedTerms)
+        else
+            seeAlso := AnkiFieldsFormat(related)
+        result[destinations["related"]] := seeAlso
+    }
+    if result.Count = 0
+        throw Error("No nonempty structured fields were found in the selection.")
+    return result
+}
+
+AnkiFieldsSection(sections, key) {
+    return sections.Has(key) ? Trim(sections[key], " `t`n") : ""
 }
 
 AnkiFieldsSplitExample(example) {
     example := Trim(example)
-    if SubStr(example, -1) != ")"
-        throw Error("Example must end with the translation in parentheses.")
-    depth := 0
+    depth := 0, groupStart := 0, trailingStart := 0
     Loop StrLen(example) {
-        index := StrLen(example) - A_Index + 1
-        char := SubStr(example, index, 1)
-        if char = ")"
+        char := SubStr(example, A_Index, 1)
+        if char = "(" {
+            if depth = 0
+                groupStart := A_Index
             depth++
-        else if char = "(" {
+        } else if char = ")" {
             depth--
-            if depth = 0 {
-                de := Trim(SubStr(example, 1, index - 1))
-                en := Trim(SubStr(example, index + 1, StrLen(example) - index - 1))
-                if de = "" || en = ""
-                    break
-                return [de, en]
-            }
+            if depth < 0
+                throw Error("Example has unmatched parentheses; capture the complete text again.")
+            if depth = 0 && A_Index = StrLen(example)
+                trailingStart := groupStart
         }
     }
-    throw Error("Could not separate the German example and translation.")
+    if depth != 0
+        throw Error("Example has unmatched parentheses; capture the complete text again.")
+    ; A final balanced parenthesis contains the translation by convention.
+    ; With no translation, keep the example and leave en_1 untouched.
+    if trailingStart
+        return [Trim(SubStr(example, 1, trailingStart - 1)), Trim(SubStr(example, trailingStart + 1, StrLen(example) - trailingStart - 1))]
+    return [example, ""]
 }
 
 AnkiFieldsPlain(text) {

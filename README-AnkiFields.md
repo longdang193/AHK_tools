@@ -8,7 +8,8 @@ hotkeys. It does not use or require an AI provider.
 1. Open a saved note in Anki's reviewer or select exactly one note in Browse.
    If a Browser selection and the reviewer disagree, close Browse or stop
    reviewing first. Save any edits before using this tool.
-2. Select the complete structured text in your browser, chat, or other app.
+2. Select one numbered structured block, or just its available sections, in
+   your browser, chat, or other app.
 3. Press **Win + Shift + N**. The script captures the selection and restores
    your previous clipboard contents.
 4. Review the current note ID, note type, first field, and all proposed
@@ -17,7 +18,7 @@ hotkeys. It does not use or require an AI provider.
 5. Click **Fill selected fields**. The script checks the current note and
    old field values again, updates only checked fields, and reads them back.
 
-The note type must already contain all five fields. No fields, notes,
+The note type must contain the captured destination fields. No fields, notes,
 cards, tags, or media are created. There is no assumption about field
 order, deck, or note type. An unsaved Add Cards note is not supported.
 Read-back verification compares the complete saved HTML and text, decoding
@@ -36,14 +37,19 @@ script again.
 
 | Selected section | Existing field |
 | --- | --- |
-| Meaning (without label) | meaning_2 |
-| Original example, target expression in bold | de_2 |
-| Final parenthetical translation, without enclosing parentheses | en_2 |
+| Meaning (without label) | meaning |
+| Original example, target expression in bold | de_1 |
+| Final parenthetical translation, without enclosing parentheses | en_1 |
 | Note (without label) | think |
 | Related word (without label) | see_also |
 
-The fixed destination is meaning slot 2 regardless of the source heading
-number, as long as all headings refer to one consistent meaning number.
+The destinations are fixed regardless of the source heading number; e.g.,
+`[Meaning 2]` or `[Meaning 37]` both fill `meaning`. All numbered headings in
+one selection must refer to the same meaning. A note, related word, or example
+can be omitted; an example may omit its final parenthetical translation.
+Only nonempty captured fields appear in preview and can be updated. Missing
+sections never clear existing values. Unbalanced example parentheses are
+rejected so incomplete translations are not written.
 The parser preserves the original example and translation. Explicit Markdown
 bold/italic is converted to safe Anki HTML. Otherwise, a matching lexical
 target (with common German noun articles removed) is bolded, and the explanatory
@@ -57,6 +63,7 @@ Run on Windows:
 
     AutoHotkey64.exe /ErrorStdOut=UTF-8 tests\anki_fields_test.ahk
     AutoHotkey64.exe /ErrorStdOut=UTF-8 tests\anki_fields_ui_test.ahk
+    AutoHotkey64.exe /ErrorStdOut=UTF-8 tests\anki_fields_ui_test.ahk --partial
     AutoHotkey64.exe /Validate /ErrorStdOut=UTF-8 AnkiFields.ahk
     python tests\test_http_transport.py "C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe"
 
@@ -65,7 +72,9 @@ collection is modified. The supplied German example, escaped markup,
 malformed selections, note identity ambiguity, stale note detection, field
 mapping and preservation of nonselected fields are covered.
 
-The UI test opens the real preview with synthetic data and checks cancellation.
+The UI test opens the real preview without taking foreground focus, with
+synthetic data, and checks cancellation. The partial case verifies omitted
+fields never appear as writable choices.
 For an interactive smoke test on an available desktop, append `--capture` to
 its command. That mode briefly opens a synthetic foreground selection, invokes the same
 capture handler with an alternate hotkey, verifies the preview and cancels.
@@ -74,6 +83,7 @@ All requests are mocked; it cannot change real Anki notes.
 To exercise the same HTTP read-back against the locally installed Anki
 backend, use the optional `--anki-packages` argument with the Anki installation's
 `app_packages` directory. This creates a temporary, disposable collection,
-not the user's collection. The fixture verifies exactly one update containing
+not the user's collection. The fixture verifies exactly one update to `meaning` and `de_1`, leaving the
+uncaptured translation untouched. It also checks
 an escaped em dash, emoji, a literal Unicode escape, bold markup and a
 decomposed German umlaut, which Anki stores in composed NFC form.
