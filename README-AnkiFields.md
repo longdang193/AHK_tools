@@ -52,6 +52,7 @@ tool does not invent a grammatical analysis. Other markup is escaped.
 Run on Windows:
 
     AutoHotkey64.exe /ErrorStdOut=UTF-8 tests\anki_fields_test.ahk
+    AutoHotkey64.exe /ErrorStdOut=UTF-8 tests\anki_fields_ui_test.ahk
     AutoHotkey64.exe /Validate /ErrorStdOut=UTF-8 AnkiFields.ahk
     python tests\test_http_transport.py "C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe"
 
@@ -59,3 +60,9 @@ The tests use only synthetic notes and a fake AnkiConnect client. No real
 collection is modified. The supplied German example, escaped markup,
 malformed selections, note identity ambiguity, stale note detection, field
 mapping and preservation of nonselected fields are covered.
+
+The UI test opens the real preview with synthetic data and checks cancellation.
+For an interactive smoke test on an available desktop, append `--capture` to
+its command. That mode briefly opens a synthetic foreground selection, invokes the same
+capture handler with an alternate hotkey, verifies the preview and cancels.
+All requests are mocked; it cannot change real Anki notes.
