@@ -575,38 +575,40 @@ GetSelectedText() {
 ^v::QuickNotePasteSmart()
 #HotIf
 
-; Shift + Win + X => Append selected text to file with ";" delimiter
+
+; Shift + Win + X => Box selected text
 #+x::{
     ClipSaved := ClipboardAll()
-    A_Clipboard := ""
-    Send "^c"
-    if !ClipWait(1) {
+
+    try {
+        A_Clipboard := ""
+        Send "^c"
+
+        if !ClipWait(1)
+            return
+
+        text := A_Clipboard
+        if (Trim(text) = "")
+            return
+
+        text := StrReplace(text, "&", "&amp;")
+        text := StrReplace(text, "<", "&lt;")
+        text := StrReplace(text, ">", "&gt;")
+
+        q := Chr(34)
+        wrapped := '<span style=' q
+            . 'border: 1px solid; padding: 2px 6px;'
+            . q '>' text '</span>'
+
+        A_Clipboard := wrapped
+        Send "^v"
+        Sleep 150
+    }
+    finally {
         A_Clipboard := ClipSaved
-        return
     }
-
-    text := A_Clipboard
-    text := StrReplace(text, "`r`n", " ")
-    text := StrReplace(text, "`n", " ")
-    text := StrReplace(text, "`r", " ")
-    text := Trim(text)
-
-    if (text = "") {
-        A_Clipboard := ClipSaved
-        return
-    }
-
-    filePath := "C:\Users\HOANG PHI LONG DANG\OneDrive\OBSIDIAN 24 09 01\24 09 01 obsidian-go-obsidian_v.0.3.1\Timestamps.md"
-    file := FileOpen(filePath, "a", "UTF-8")
-    if IsObject(file) {
-        if (file.Length > 0)
-            file.Write(";")
-        file.Write(text)
-        file.Close()
-    }
-
-    A_Clipboard := ClipSaved
 }
+
 
 ; Shift + Win + Z
 ; Wrap selected text: INSTARTc1::text::INEND
