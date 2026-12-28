@@ -24,8 +24,9 @@ AnkiFieldsCapture(call := unset) {
             if !ClipWait(1.5)
                 throw Error("No selected text was copied.")
             text := A_Clipboard
+            styles := AnkiFieldsClipboardStyles(AnkiFieldsNormalizeSelection(text))
         } finally A_Clipboard := saved
-        fields := AnkiFieldsParse(text)
+        fields := AnkiFieldsParse(text, styles)
         if !IsSet(call)
             call := AnkiFieldsRequest
         before := AnkiFieldsSnapshot(call, AnkiFieldsCurrentNote(call), fields)

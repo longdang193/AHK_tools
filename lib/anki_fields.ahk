@@ -1,5 +1,6 @@
 ﻿#Requires AutoHotkey v2.0
 #Include _jxon.ahk
+#Include anki_fields_rich.ahk
 
 ; Keep the destination names in one place. Both parsing and preview use this
 ; map, independent of the selected source meaning number.
@@ -11,14 +12,21 @@ AnkiFieldsDestinations() {
 ; Accept a single numbered meaning block, including incomplete selections.
 ; Unselected or empty sections produce no destination keys and cannot clear
 ; existing note fields. A malformed supplied section is still rejected.
-AnkiFieldsParse(text) {
+AnkiFieldsNormalizeSelection(text) {
     text := Trim(StrReplace(StrReplace(text, "`r`n", "`n"), "`r", "`n"), " `t`n")
-    text := RegExReplace(text, "^\x60{3}[^\n]*\n|\n\x60{3}$")
-    sections := Map()
+    return RegExReplace(text, "^\x60{3}[^\n]*\n|\n\x60{3}$")
+}
+
+AnkiFieldsParse(text, styles := "") {
+    text := AnkiFieldsNormalizeSelection(text)
+    rich := styles != "" && StrLen(styles) = StrLen(text)
+    sections := Map(), sectionStyles := Map(), offset := 1
     current := ""
     number := ""
-    for line in StrSplit(text, "`n") {
-        line := Trim(line, " `t")
+    for rawLine in StrSplit(text, "`n") {
+        line := Trim(rawLine, " `t")
+        lineStyle := rich ? SubStr(styles, offset + StrLen(rawLine) - StrLen(LTrim(rawLine, " `t")), StrLen(line)) : ""
+        offset += StrLen(rawLine) + 1
         if RegExMatch(line, "i)^\*{0,2}\[(Meaning|Example for Meaning|Note for Meaning)\s+(\d+)\]\*{0,2}\s*(.*)$", &m) {
             key := StrLower(m[1])
             if number != "" && m[2] != number
@@ -28,6 +36,7 @@ AnkiFieldsParse(text) {
             if sections.Has(key)
                 throw Error("Duplicate section: " key)
             sections[key] := m[3]
+            sectionStyles[key] := rich ? SubStr(lineStyle, m.Pos(3), m.Len(3)) : ""
         } else if RegExMatch(line, "i)^(?:#{1,6}\s+)?\*{0,2}Meaning\s+(\d+)\*{0,2}\s*$", &m) {
             ; Some selection tools include the rendered section title too.
             if current != "" || (number != "" && m[1] != number)
@@ -38,10 +47,13 @@ AnkiFieldsParse(text) {
             if sections.Has(current)
                 throw Error("Duplicate related-word section.")
             sections[current] := m[1]
+            sectionStyles[current] := rich ? SubStr(lineStyle, m.Pos(1), m.Len(1)) : ""
         } else if RegExMatch(line, "^\s*\[") {
             throw Error("Unexpected section heading: " line)
         } else if current != "" {
             sections[current] .= "`n" line
+            if rich
+                sectionStyles[current] .= "0" lineStyle
         } else if line != "" {
             throw Error("Select only the structured meaning block.")
         }
@@ -56,23 +68,26 @@ AnkiFieldsParse(text) {
         expression := AnkiFieldsPlain(m[1])
         target := RegExReplace(expression, "i)^(der|die|das|ein|eine)\s+")
         english := Trim(StrSplit(AnkiFieldsPlain(m[2]), "/")[1])
-        result[destinations["meaning"]] := AnkiFieldsFormat(meaning)
+        result[destinations["meaning"]] := rich ? AnkiFieldsRenderRich(meaning, AnkiFieldsSectionStyle(sections, sectionStyles, "meaning")) : AnkiFieldsFormat(meaning)
     }
     example := AnkiFieldsSection(sections, "example for meaning")
     if example != "" {
         pair := AnkiFieldsSplitExample(example)
+        exampleStyle := rich ? AnkiFieldsSectionStyle(sections, sectionStyles, "example for meaning") : ""
         ; Never infer new example text. Explicit Markdown wins; otherwise bold
         ; an exact lexical occurrence, not a substring of a different word.
         if pair[1] != ""
-            result[destinations["example"]] := AnkiFieldsFormat(pair[1], "b", [target])
+            result[destinations["example"]] := rich ? AnkiFieldsRenderRich(pair[1], SubStr(exampleStyle, 1, StrLen(pair[1]))) : AnkiFieldsFormat(pair[1], "b", [target])
         if pair[2] != ""
-            result[destinations["translation"]] := AnkiFieldsFormat(pair[2])
+            result[destinations["translation"]] := rich ? AnkiFieldsRenderRich(pair[2], SubStr(exampleStyle, pair[3], StrLen(pair[2]))) : AnkiFieldsFormat(pair[2])
     }
     note := AnkiFieldsSection(sections, "note for meaning")
     if note != ""
-        result[destinations["note"]] := AnkiFieldsFormat(note, "i", [english], true, target)
+        result[destinations["note"]] := rich ? AnkiFieldsRenderRich(note, AnkiFieldsSectionStyle(sections, sectionStyles, "note for meaning")) : AnkiFieldsFormat(note, "i", [english], true, target)
     related := AnkiFieldsSection(sections, "related")
-    if related != "" {
+    if related != "" && rich
+        result[destinations["related"]] := AnkiFieldsRenderRich(related, AnkiFieldsSectionStyle(sections, sectionStyles, "related"))
+    else if related != "" {
         relatedTerms := []
         if RegExMatch(related, "s)^([^=\n]+?)\s*=", &match)
             relatedTerms.Push(AnkiFieldsPlain(match[1]))
@@ -96,6 +111,11 @@ AnkiFieldsSection(sections, key) {
     return sections.Has(key) ? Trim(sections[key], " `t`n") : ""
 }
 
+AnkiFieldsSectionStyle(sections, styles, key) {
+    value := sections[key]
+    return SubStr(styles[key], StrLen(value) - StrLen(LTrim(value, " `t`n")) + 1, StrLen(Trim(value, " `t`n")))
+}
+
 AnkiFieldsSplitExample(example) {
     example := Trim(example)
     depth := 0, groupStart := 0, trailingStart := 0
@@ -117,9 +137,11 @@ AnkiFieldsSplitExample(example) {
         throw Error("Example has unmatched parentheses; capture the complete text again.")
     ; A final balanced parenthesis contains the translation by convention.
     ; With no translation, keep the example and leave en_1 untouched.
-    if trailingStart
-        return [Trim(SubStr(example, 1, trailingStart - 1)), Trim(SubStr(example, trailingStart + 1, StrLen(example) - trailingStart - 1))]
-    return [example, ""]
+    if trailingStart {
+        inner := SubStr(example, trailingStart + 1, StrLen(example) - trailingStart - 1)
+        return [Trim(SubStr(example, 1, trailingStart - 1)), Trim(inner), trailingStart + 1 + StrLen(inner) - StrLen(LTrim(inner))]
+    }
+    return [example, "", 0]
 }
 
 AnkiFieldsPlain(text) {

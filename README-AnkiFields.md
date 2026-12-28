@@ -50,7 +50,7 @@ can be omitted; an example may omit its final parenthetical translation.
 Only nonempty captured fields appear in preview and can be updated. Missing
 sections never clear existing values. Unbalanced example parentheses are
 rejected so incomplete translations are not written.
-The parser preserves the original example and translation. Explicit Markdown
+The parser preserves the original example and translation. Formatted selections use the Windows HTML clipboard when it matches the copied text. Bold and italic spans (including inflections, multiword phrases, and nested emphasis) are preserved; other source markup is not imported. When HTML is unavailable or cannot be aligned, explicit Markdown
 bold/italic is converted to safe Anki HTML. Otherwise, a matching lexical
 target (with common German noun articles removed) is bolded, and the explanatory
 terms are italicized where identifiable. If a target is inflected or split
@@ -62,6 +62,7 @@ tool does not invent a grammatical analysis. Other markup is escaped.
 Run on Windows:
 
     AutoHotkey64.exe /ErrorStdOut=UTF-8 tests\anki_fields_test.ahk
+    AutoHotkey64.exe /ErrorStdOut=UTF-8 tests\anki_fields_rich_test.ahk
     AutoHotkey64.exe /ErrorStdOut=UTF-8 tests\anki_fields_ui_test.ahk
     AutoHotkey64.exe /ErrorStdOut=UTF-8 tests\anki_fields_ui_test.ahk --partial
     AutoHotkey64.exe /Validate /ErrorStdOut=UTF-8 AnkiFields.ahk
@@ -87,3 +88,5 @@ not the user's collection. The fixture verifies exactly one update to `meaning` 
 uncaptured translation untouched. It also checks
 an escaped em dash, emoji, a literal Unicode escape, bold markup and a
 decomposed German umlaut, which Anki stores in composed NFC form.
+
+The rich-text test includes the erlangen example, exact bold/italic spans, UTF-8 CF_HTML byte offsets, and safe plain fallback. Append `--clipboard` to exercise native Windows clipboard retrieval with a synthetic selection; all prior clipboard formats are restored. No real notes are modified.
