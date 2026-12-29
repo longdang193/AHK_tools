@@ -50,8 +50,8 @@ can be omitted; an example may omit its final parenthetical translation.
 Only nonempty captured fields appear in preview and can be updated. Missing
 sections never clear existing values. Unbalanced example parentheses are
 rejected so incomplete translations are not written.
-The parser preserves the original example and translation. Formatted selections use the Windows HTML clipboard when it matches the copied text. Bold and italic spans (including inflections, multiword phrases, and nested emphasis) are preserved; other source markup is not imported. When HTML is unavailable or cannot be aligned, explicit Markdown
-bold/italic is converted to safe Anki HTML. Otherwise, a matching lexical
+The parser preserves the original example and translation. Formatted selections use the Windows HTML clipboard when it matches the copied text. Bold, italic, and inline-code spans (including inflections, multiword phrases, and nested styles) are preserved; other source markup is not imported. When HTML is unavailable or cannot be aligned, explicit Markdown
+bold/italic and paired backticks are converted to safe Anki HTML. Otherwise, a matching lexical
 target (with common German noun articles removed) is bolded, and the explanatory
 terms are italicized where identifiable. If a target is inflected or split
 across the sentence, use explicit Markdown emphasis for those portions; the

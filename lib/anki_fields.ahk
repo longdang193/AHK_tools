@@ -145,6 +145,8 @@ AnkiFieldsSplitExample(example) {
 }
 
 AnkiFieldsPlain(text) {
+    ; Remove paired inline code delimiters from the lexical target.
+    text := RegExReplace(text, "(?<!\x60)(\x60+)(?!\x60)([^\n]+?)(?<!\x60)\1(?!\x60)", "$2")
     return Trim(StrReplace(text, "*"))
 }
 
@@ -157,15 +159,17 @@ AnkiFieldsEscape(text) {
 }
 
 ; Build formatting from raw text segments, escaping all source HTML. No
-; imported markup executes in Anki. Markdown emphasis is the only markup
-; accepted, otherwise format exact word-boundary matches.
+; imported markup executes in Anki. Markdown inline code and emphasis
+; are accepted; otherwise format exact word-boundary matches.
 AnkiFieldsFormat(text, tag := "", terms := [], parenthetical := false, target := "") {
-    if RegExMatch(text, "\*\*[^*\n]+\*\*|\*[^*\n]+\*") {
+    static explicit := "(?<!\x60)(\x60+)(?!\x60)([^\n]+?)(?<!\x60)\1(?!\x60)|\*\*([^*\n]+)\*\*|\*([^*\n]+)\*"
+    if RegExMatch(text, explicit) {
         out := "", cursor := 1
-        while pos := RegExMatch(text, "\*\*([^*\n]+)\*\*|\*([^*\n]+)\*", &m, cursor) {
+        while pos := RegExMatch(text, explicit, &m, cursor) {
             out .= AnkiFieldsEscape(SubStr(text, cursor, pos-cursor))
-            mark := m[1] != "" ? "b" : "i"
-            out .= "<" mark ">" AnkiFieldsEscape( m[1] != "" ? m[1] : m[2]) "</" mark ">"
+            mark := m[1] != "" ? "code" : m[3] != "" ? "b" : "i"
+            value := m[1] != "" ? m[2] : m[3] != "" ? m[3] : m[4]
+            out .= "<" mark ">" AnkiFieldsEscape(value) "</" mark ">"
             cursor := pos + StrLen(m[0])
         }
         return out AnkiFieldsEscape(SubStr(text, cursor))

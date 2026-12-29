@@ -14,7 +14,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument("ahk")
 parser.add_argument("--anki-packages", type=pathlib.Path)
 args = parser.parse_args()
-expected = "fu\u0308r <b>Wort</b> \u2014 \U0001f600 literal \\u2014"
+expected = "fu\u0308r <b>Wort</b> \u2014 \U0001f600 literal \\u2014 <code>künstlerisch</code>"
 normalized = unicodedata.normalize("NFC", expected)
 expected_meaning = "erfassen = to record, register, or collect (data, facts, or items)"
 state = {"meaning": "Synthetic fixture", "de_1": "", "en_1": "Existing translation", "writes": 0}

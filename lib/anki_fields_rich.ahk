@@ -68,8 +68,8 @@ AnkiFieldsDecodeEntities(text) {
     return out SubStr(text, cursor)
 }
 
-; Styles: 0=plain, 1=bold, 2=italic, 3=both. Only semantic emphasis
-; and explicit inline font styles are recognized. All other attributes vanish.
+; Style bits: 1=bold, 2=italic, 4=inline code (0=plain).
+; Preserve only semantic styles and explicit inline font styles.
 AnkiFieldsHtmlRuns(fragment) {
     out := "", styles := "", cursor := 1, stack := [], style := 0
     while pos := RegExMatch(fragment, "s)<!--.*?-->|<(?:[^>`"']|`"[^`"]*`"|'[^']*')*>|[^<]+|<", &token, cursor) {
@@ -101,15 +101,20 @@ AnkiFieldsHtmlRuns(fragment) {
                 style |= 1
             if name = "i" || name = "em"
                 style |= 2
+            if name = "code"
+                style |= 4
             if RegExMatch(part, "is)\sstyle\s*=\s*([`"'])(.*?)\1", &attr) {
                 if RegExMatch(attr[2], "i)(?:^|;)\s*font-weight\s*:\s*(bold|bolder|[6-9]00)\s*(?:!important\s*)?(?:;|$)")
                     style |= 1
                 else if RegExMatch(attr[2], "i)(?:^|;)\s*font-weight\s*:\s*(normal|lighter|[1-5]00)\s*(?:!important\s*)?(?:;|$)")
-                    style &= 2
+                    style &= 6
                 if RegExMatch(attr[2], "i)(?:^|;)\s*font-style\s*:\s*(italic|oblique)\s*(?:!important\s*)?(?:;|$)")
                     style |= 2
                 else if RegExMatch(attr[2], "i)(?:^|;)\s*font-style\s*:\s*normal\s*(?:!important\s*)?(?:;|$)")
-                    style &= 1
+                    style &= 5
+                ; Some clipboard producers flatten <code> to a styled span.
+                if RegExMatch(attr[2], "i)(?:^|;)\s*font-family\s*:\s*[`"']?(?:ui-monospace|monospace|consolas|cascadia (?:code|mono)|sfmono-regular|menlo|monaco|courier(?: new)?|liberation mono)[`"']?\s*(?:[,;]|$)")
+                    style |= 4
             }
             stack.Push({name: name, prior: prior})
             continue
@@ -150,16 +155,18 @@ AnkiFieldsStylesFromHtml(plain, fragment) {
     if RegExMatch(rich.text, pattern, &extra, h)
         return ""
     styles .= AnkiFieldsStyleRepeat(0, StrLen(plain) - p + 1)
-    return StrLen(styles) = StrLen(plain) && RegExMatch(styles, "[123]") ? styles : ""
+    return StrLen(styles) = StrLen(plain) && RegExMatch(styles, "[1-7]") ? styles : ""
 }
 
 AnkiFieldsRenderRich(text, styles) {
     if StrLen(text) != StrLen(styles)
         throw Error("Rich selection formatting could not be aligned.")
     out := "", cursor := 1
-    while pos := RegExMatch(styles, "([0-3])\1*", &m, cursor) {
+    while pos := RegExMatch(styles, "([0-7])\1*", &m, cursor) {
         value := AnkiFieldsEscape(SubStr(text, pos, m.Len(0)))
         flag := Integer(m[1])
+        if flag & 4
+            value := "<code>" value "</code>"
         if flag & 2
             value := "<i>" value "</i>"
         if flag & 1

@@ -39,6 +39,32 @@ Check(AnkiFieldsStylesFromHtml("[Meaning 1] Test = test", "<script>[Meaning 1] T
 Check(AnkiFieldsStylesFromHtml("[Meaning 1] Test = test", "<p>[Meaning 1] Test = test</p>") = "", "no emphasis preserves plain fallback")
 Check(AnkiFieldsStylesFromHtml("[Note for Meaning 1] <img src=x>", "<b>[Note for Meaning 1] &lt;img src=x&gt;</b>") != "", "literal HTML safely retained as text")
 Check(AnkiFieldsParse("[Note for Meaning 1] <img src=x>", AnkiFieldsStylesFromHtml("[Note for Meaning 1] <img src=x>", "<b>[Note for Meaning 1] &lt;img src=x&gt;</b>"))["think"] = "<b>&lt;img src=x&gt;</b>", "no executable source markup")
+codePlain := "[Meaning 1] künstlerisch = artistic (relating to art or artists)`n[Example for Meaning 1] Sie übernimmt die künstlerische Leitung des Theaters. (She is taking over the artistic direction of the theater.)`n[Note for Meaning 1] Neutral register. In this classifying sense, künstlerisch connects a role, freedom, project, or goal to the world of art (visual art, music, theater, film, literature, dance).`nRelated word: künstlich = artificial / synthetic / fake. Learners mix these two up constantly: künstlerisch comes from der Künstler (artist), while künstlich means man-made or unnatural (as in künstliche Intelligenz or künstliches Licht)."
+codeHtml := "
+(
+<p><strong>[Meaning 1] künstlerisch = artistic (relating to art or artists)</strong></p>
+<p><strong>[Example for Meaning 1]</strong> Sie übernimmt die <strong>künstlerische</strong> Leitung des Theaters. (She is taking over the artistic direction of the theater.)</p>
+<p><strong>[Note for Meaning 1]</strong> Neutral register. In this classifying sense, <code>künstlerisch</code> connects a role, freedom, project, or goal to the world of art (visual art, music, theater, film, literature, dance).</p>
+<p><strong>Related word:</strong> künstlich = artificial / synthetic / fake. Learners mix these two up constantly: <code>künstlerisch</code> comes from <em>der Künstler</em> (artist), while <code>künstlich</code> means man-made or unnatural (as in <em>künstliche Intelligenz</em> or <em>künstliches Licht</em>).</p>
+)"
+codeFields := AnkiFieldsParse(codePlain, AnkiFieldsStylesFromHtml(codePlain, codeHtml))
+Check(InStr(codeFields["think"], "<code>künstlerisch</code> connects"), "screenshot: note inline code preserved")
+Check(codeFields["see_also"] == "künstlich = artificial / synthetic / fake. Learners mix these two up constantly: <code>künstlerisch</code> comes from <i>der Künstler</i> (artist), while <code>künstlich</code> means man-made or unnatural (as in <i>künstliche Intelligenz</i> or <i>künstliches Licht</i>).", "screenshot: related code and italics preserved")
+Check(InStr(codeFields["de_1"], "<b>künstlerische</b>"), "screenshot: existing bold preserved")
+onlyCode := "[Note for Meaning 1] Wort <x> & Text"
+onlyHtml := '<p>[Note for Meaning 1] <code>Wort &lt;x&gt; &amp; Text</code></p>'
+Check(AnkiFieldsParse(onlyCode, AnkiFieldsStylesFromHtml(onlyCode, onlyHtml))["think"] == "<code>Wort &lt;x&gt; &amp; Text</code>", "code-only selection retains escaped contents")
+nested := "[Note for Meaning 1] abc normal"
+nestedHtml := '<p>[Note for Meaning 1] <code><b><i>ab</i></b>c</code> normal</p>'
+Check(AnkiFieldsParse(nested, AnkiFieldsStylesFromHtml(nested, nestedHtml))["think"] == "<b><i><code>ab</code></i></b><code>c</code> normal", "nested code, bold, italic and reset")
+mono := "[Note for Meaning 1] Wort normal"
+monoHtml := '<p>[Note for Meaning 1] <span style="font-family: ui-monospace, monospace; font-weight:normal; font-style:normal">Wort</span> normal</p>'
+Check(AnkiFieldsParse(mono, AnkiFieldsStylesFromHtml(mono, monoHtml))["think"] == "<code>Wort</code> normal", "clipboard flattened monospace span retains code")
+tick := Chr(96)
+Check(AnkiFieldsFormat("**bold** " tick "<x> & *literal*" tick " *italic*") == "<b>bold</b> <code>&lt;x&gt; &amp; *literal*</code> <i>italic</i>", "plain Markdown inline code and escaping")
+Check(AnkiFieldsFormat(tick tick "a" tick "b" tick tick) == "<code>a" tick "b</code>", "paired two-backtick delimiters")
+Check(AnkiFieldsFormat("unmatched " tick "word") == "unmatched " tick "word", "unmatched backtick remains literal")
+Check(AnkiFieldsParse("[Meaning 1] " tick "Wort" tick " = word`n[Example for Meaning 1] Ein Wort.")["de_1"] == "Ein <b>Wort</b>.", "Markdown code delimiters not part of lexical target")
 ; CF_HTML offsets include UTF-8 bytes before and inside the fragment.
 bytes := BuildHtmlClipboard(html)
 Check(AnkiFieldsHtmlFragment(bytes.Ptr, bytes.Size) = html, "read exact byte-bounded fragment")
@@ -48,22 +74,24 @@ if A_Args.Length && A_Args[1] = "--clipboard" {
     ; calls, and all prior clipboard formats are restored in finally.
     saved := ClipboardAll()
     try {
-        fmt := DllCall("RegisterClipboardFormatW", "WStr", "HTML Format", "UInt")
-        if !DllCall("OpenClipboard", "Ptr", A_ScriptHwnd)
-            throw Error("Clipboard busy")
-        try {
-            if !DllCall("EmptyClipboard")
-                throw Error("Could not clear fixture clipboard")
-            plainBuffer := Buffer(StrPut(plain, "UTF-16") * 2)
-            StrPut(plain, plainBuffer, "UTF-16")
-            PutClipboard(13, plainBuffer)
-            PutClipboard(fmt, bytes)
-        } finally DllCall("CloseClipboard")
-        captured := AnkiFieldsNormalizeSelection(A_Clipboard)
-        Check(captured = plain, "real clipboard plain text")
-        capturedFields := AnkiFieldsParse(captured, AnkiFieldsClipboardStyles(captured))
-        for name, value in fields
-            Check(capturedFields[name] == value, "real clipboard result: " name)
+        for fixture in [{plain: plain, html: html, fields: fields}, {plain: codePlain, html: codeHtml, fields: codeFields}] {
+            fmt := DllCall("RegisterClipboardFormatW", "WStr", "HTML Format", "UInt")
+            if !DllCall("OpenClipboard", "Ptr", A_ScriptHwnd)
+                throw Error("Clipboard busy")
+            try {
+                if !DllCall("EmptyClipboard")
+                    throw Error("Could not clear fixture clipboard")
+                plainBuffer := Buffer(StrPut(fixture.plain, "UTF-16") * 2)
+                StrPut(fixture.plain, plainBuffer, "UTF-16")
+                PutClipboard(13, plainBuffer)
+                PutClipboard(fmt, BuildHtmlClipboard(fixture.html))
+            } finally DllCall("CloseClipboard")
+            captured := AnkiFieldsNormalizeSelection(A_Clipboard)
+            Check(captured = fixture.plain, "real clipboard plain text")
+            capturedFields := AnkiFieldsParse(captured, AnkiFieldsClipboardStyles(captured))
+            for name, value in fixture.fields
+                Check(capturedFields[name] == value, "real clipboard result: " name)
+        }
     } finally A_Clipboard := saved
 }
 FileAppend count " rich capture checks passed.`n", "*"
