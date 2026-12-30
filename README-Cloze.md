@@ -1,7 +1,6 @@
 # Numbered Langcloze authoring (preview)
 
-This shortcut requires matching numbered-marker support in the Anki templates.
-Do not install this version until the corresponding Anki Scripts update is ready.
+**Deployment prerequisite:** the nested/numbered-cloze parser change must first be merged into the Anki Scripts repository and deployed to the Anki templates and shared media on each device. Until then, do not reload or restart Tools.ahk with this version: the new numbered markers are not recognized by the old parser. Keep the currently running Tools.ahk script (and its existing Win + Shift + Z behavior) until those templates/media are ready. Updating the Git checkout alone does not reload an already-running AHK process.
 
 - **Win + Shift + Z:** select text, then enter its cloze index (1, 2, 3,
   etc.; default 1). Enter confirms; Escape cancels. Selecting the smaller text
