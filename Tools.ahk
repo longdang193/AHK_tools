@@ -1,4 +1,5 @@
 #Requires AutoHotkey v2.0
+#Include lib\cloze_authoring.ahk
 #SingleInstance Force
 SendMode "Input"
 SetWorkingDir A_ScriptDir
@@ -553,23 +554,6 @@ NormalizeQuickNoteField(value) {
     return Trim(value)
 }
 
-GetSelectedText() {
-    ClipSaved := ClipboardAll()
-    try {
-        A_Clipboard := ""
-        SendLevel(1)
-        Send "^c"
-        SendLevel(0)
-        if !ClipWait(1)
-            return ""
-
-        return A_Clipboard
-    } finally {
-        SendLevel(0)
-        A_Clipboard := ClipSaved
-    }
-}
-
 #HotIf WinActive("Quick Note ahk_class AutoHotkeyGUI")
 +Enter::SaveQuickNote()
 ^v::QuickNotePasteSmart()
@@ -610,10 +594,11 @@ GetSelectedText() {
 }
 
 
-; Shift + Win + Z
-; Wrap selected text: INSTARTc1::text::INEND
+; Shift + Win + Z => Numbered / nestable cloze, default c1.
+#+z::ClozeAuthorSelection()
 
-#+z::{
+; Ctrl + Shift + Win + Z => Legacy flat c1 syntax, unchanged.
+#^+z::{
     ClipSaved := ClipboardAll()
 
     try {
