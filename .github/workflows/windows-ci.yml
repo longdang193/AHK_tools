@@ -1,0 +1,66 @@
+name: Windows AHK checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install AutoHotkey v2
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $root = Join-Path $env:RUNNER_TEMP 'autohotkey'
+          $zip = Join-Path $env:RUNNER_TEMP 'autohotkey.zip'
+          Invoke-WebRequest 'https://github.com/AutoHotkey/AutoHotkey/releases/download/v2.0.19/AutoHotkey_2.0.19.zip' -OutFile $zip
+          Expand-Archive $zip -DestinationPath $root
+          $exe = Join-Path $root 'AutoHotkey64.exe'
+          if (!(Test-Path $exe)) { throw 'AutoHotkey executable missing' }
+          Add-Content $env:GITHUB_ENV "AHK_EXE=$exe"
+      - name: Syntax and isolated Windows regression checks
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          function Invoke-Ahk([string]$script, [string[]]$argsList = @(), [switch]$validate) {
+            $out = Join-Path $env:RUNNER_TEMP 'ahk-out.txt'
+            $err = Join-Path $env:RUNNER_TEMP 'ahk-err.txt'
+            $arguments = @('/ErrorStdOut=UTF-8')
+            if ($validate) { $arguments += '/Validate' }
+            $arguments += ('"' + (Join-Path $PWD $script) + '"')
+            $arguments += $argsList
+            Write-Host "Checking $script $argsList (validate=$validate)"
+            $proc = Start-Process $env:AHK_EXE -ArgumentList $arguments -PassThru -RedirectStandardOutput $out -RedirectStandardError $err
+            if (!$proc.WaitForExit(30000)) {
+              $proc.Kill()
+              Get-Content $out
+              Get-Content $err
+              throw "Timed out: $script"
+            }
+            Get-Content $out
+            Get-Content $err
+            if ($proc.ExitCode -ne 0) { throw "Failed: $script (exit $($proc.ExitCode))" }
+            Write-Host "PASS $script $argsList"
+          }
+          $scripts = @('Tools.ahk','AnkiFields.ahk','JobCV.ahk','PromptRegistry.ahk','Skills.ahk','german_umlaut_shortcuts.ahk')
+          $scripts += @(Get-ChildItem tests -Filter '*.ahk' | ForEach-Object { "tests/$($_.Name)" })
+          foreach ($script in $scripts) { Invoke-Ahk $script -validate }
+          $env:AHK_TOOLS_THEME = 'dark'
+          foreach ($script in @('appearance-check.ahk','cloze_authoring_test.ahk','anki_fields_test.ahk','anki_fields_rich_test.ahk','anki_fields_ui_test.ahk')) {
+            Invoke-Ahk "tests/$script"
+          }
+          Invoke-Ahk 'tests/anki_fields_ui_test.ahk' @('--partial')
+          python tests/test_http_transport.py $env:AHK_EXE
+          if ($LASTEXITCODE -ne 0) { throw 'Loopback transport check failed' }

@@ -1,5 +1,6 @@
 ﻿#Requires AutoHotkey v2.0
 #Include anki_fields.ahk
+#Include %A_LineFile%\..\Appearance.ahk
 
 AnkiFieldsCapture(call := unset) {
     static busy := false
@@ -66,6 +67,7 @@ AnkiFieldsPreview(call, before, fields, activate := true) {
     preview.OnEvent("Escape", (*) => preview.Destroy())
     cancel.OnEvent("Click", (*) => preview.Destroy())
     apply.OnEvent("Click", (*) => AnkiFieldsConfirm(preview, call, before, fields, choices, apply))
+    AHKThemeApply(preview,[apply])
     hwnd := preview.Hwnd
     preview.Show("AutoSize Center" (activate ? "" : " NA"))
     ; Wait until preview closes so another capture cannot target a different

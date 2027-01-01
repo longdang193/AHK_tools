@@ -1,3 +1,4 @@
+#Include %A_LineFile%\..\Appearance.ahk
 ; Numbered authoring for Langcloze. Legacy flat markers are not rewritten.
 ClozeWrapNumbered(text, number := "1") {
     index := Trim(number)
@@ -60,7 +61,7 @@ ClozeAuthorSelection() {
     if !target || Trim(text) = ""
         return
 
-    choice := InputBox("Cloze number (1, 2, 3, ...):", "Cloze", "w300 h125", "1")
+    choice := AHKThemeInputBox("Cloze number (1, 2, 3, ...):", "Cloze", "1", 300)
     if (choice.Result != "OK")
         return
     try {
