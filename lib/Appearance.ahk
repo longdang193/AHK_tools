@@ -126,18 +126,18 @@ AHKThemeApply(g, primary := unset) {
     g.BackColor := dark?Format("{:06X}",p["window"]):"Default"
     AHKThemeNativeTitle(g.Hwnd,dark,mode="contrast")
     for ctrl in g {
-        type := ctrl.Type
-        if type="Button" || type="CheckBox" {
+        controlType := ctrl.Type
+        if controlType="Button" || controlType="CheckBox" {
             if !ctrl.HasOwnProp("_ahkThemeDraw") {
                 ctrl._ahkThemeDraw := true
                 ctrl.OnNotify(-12,AHKThemeButtonDraw)
             }
             AHKThemeSubclass(ctrl.Hwnd,2)
-        } else if type="Text"
+        } else if controlType="Text"
             ctrl.SetFont(dark?"c" Format("{:06X}",p["text"]):"cDefault")
-        else if type="Edit" || type="ListBox"
+        else if controlType="Edit" || controlType="ListBox"
             AHKThemeSetNative(ctrl.Hwnd,dark?"DarkMode_Explorer":"")
-        else if type="Tab3" || type="Tab2" || type="Tab"
+        else if controlType="Tab3" || controlType="Tab2" || controlType="Tab"
             AHKThemeSubclass(ctrl.Hwnd,1)
     }
     DllCall("RedrawWindow","ptr",g.Hwnd,"ptr",0,"ptr",0,"uint",0x185)
@@ -230,24 +230,24 @@ AHKThemeInputBox(prompt,title,defaultValue:="",width:=0) {
     g.SetFont("s10","Segoe UI")
     w := width?Max(180,width-28):320
     g.AddText("w" w,prompt)
-    edit := g.AddEdit("xm w" w,defaultValue)
+    inputCtrl := g.AddEdit("xm w" w,defaultValue)
     ok := g.AddButton("xm y+10 w90 Default","OK")
     cancel := g.AddButton("x+8 w90","Cancel")
-    ok.OnEvent("Click",(*)=>AHKThemeCloseInput(g,edit,result,prior,true))
-    cancel.OnEvent("Click",(*)=>AHKThemeCloseInput(g,edit,result,prior,false))
-    g.OnEvent("Close",(*)=>AHKThemeCloseInput(g,edit,result,prior,false))
-    g.OnEvent("Escape",(*)=>AHKThemeCloseInput(g,edit,result,prior,false))
+    ok.OnEvent("Click",(*)=>AHKThemeCloseInput(g,inputCtrl,result,prior,true))
+    cancel.OnEvent("Click",(*)=>AHKThemeCloseInput(g,inputCtrl,result,prior,false))
+    g.OnEvent("Close",(*)=>AHKThemeCloseInput(g,inputCtrl,result,prior,false))
+    g.OnEvent("Escape",(*)=>AHKThemeCloseInput(g,inputCtrl,result,prior,false))
     AHKThemeApply(g,[ok])
-    hwnd := g.Hwnd,g.Show("AutoSize Center"),edit.Focus()
-    SendMessage(0xB1,0,-1,edit.Hwnd)
+    hwnd := g.Hwnd,g.Show("AutoSize Center"),inputCtrl.Focus()
+    SendMessage(0xB1,0,-1,inputCtrl.Hwnd)
     WinWaitClose("ahk_id " hwnd)
     return result
 }
 
-AHKThemeCloseInput(g,edit,result,prior,accepted) {
+AHKThemeCloseInput(g,inputCtrl,result,prior,accepted) {
     restore := WinActive("ahk_id " g.Hwnd)
     result.Result := accepted?"OK":"Cancel"
-    result.Value := edit.Value
+    result.Value := inputCtrl.Value
     g.Destroy()
     if restore && prior && WinExist("ahk_id " prior)
         WinActivate("ahk_id " prior)
