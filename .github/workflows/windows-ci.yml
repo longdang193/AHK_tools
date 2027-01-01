@@ -41,9 +41,12 @@ jobs:
             if ($validate) { $arguments += '/Validate' }
             $arguments += ('"' + (Join-Path $PWD $script) + '"')
             $arguments += $argsList
+            Write-Host "Checking $script $argsList (validate=$validate)"
             $proc = Start-Process $env:AHK_EXE -ArgumentList $arguments -PassThru -RedirectStandardOutput $out -RedirectStandardError $err
             if (!$proc.WaitForExit(30000)) {
               $proc.Kill()
+              Get-Content $out
+              Get-Content $err
               throw "Timed out: $script"
             }
             Get-Content $out
