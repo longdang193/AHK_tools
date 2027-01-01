@@ -1,4 +1,5 @@
 #Requires AutoHotkey v2.0
+#Include lib\Appearance.ahk
 #SingleInstance Force
 SendMode "Input"
 
@@ -51,6 +52,7 @@ ShowJobCvDialog(selectedPosition := "") {
     cancel.OnEvent("Click", (*) => g.Destroy())
     g.OnEvent("Close", (*) => g.Destroy())
     g.OnEvent("Escape", (*) => g.Destroy())
+    AHKThemeApply(g,[createBoth])
     g.Show("Center")
     position.Focus()
 }

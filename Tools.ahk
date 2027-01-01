@@ -55,7 +55,7 @@ PendingImages := Map()
 }
 
 ^!o::{  ; Ctrl+Alt+O
-    ib := InputBox("Enter your search term:", "Obsidian Search")
+    ib := AHKThemeInputBox("Enter your search term:", "Obsidian Search")
     if (ib.Result != "OK")
         return
 
@@ -109,10 +109,12 @@ OpenQuickNoteDialog(mode, defaultNote := "") {
         cancelBtn.OnEvent("Click", (*) => HideQuickNoteGui())
         QuickNoteGui.OnEvent("Close", (*) => HideQuickNoteGui())
         QuickNoteGui.OnEvent("Escape", (*) => HideQuickNoteGui())
+        AHKThemeApply(QuickNoteGui,[saveBtn])
     }
 
     QuickNoteNoteCtrl.Value := defaultNote
     QuickNoteTagsCtrl.Value := ""
+    AHKThemeRefresh()
     QuickNoteGui.Show("AutoSize Center")
     QuickNoteNoteCtrl.Focus()
 }

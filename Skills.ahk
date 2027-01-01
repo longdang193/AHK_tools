@@ -1,4 +1,5 @@
 #Requires AutoHotkey v2.0
+#Include lib\Appearance.ahk
 #SingleInstance Force
 SendMode "Input"
 A_BatchLines := -1
@@ -135,7 +136,7 @@ ShowPromptPicker() {
     PromptPickerGui.AddText("xm y+10", "Search")
     PromptSearchCtrl := PromptPickerGui.AddEdit("w640")
 
-    PromptListCtrl := PromptPickerGui.AddListBox("xm w640 r8 AltSubmit", [])
+    PromptListCtrl := AHKThemeListBox(PromptPickerGui,"xm w640 r8 AltSubmit", [])
     PromptPreviewCtrl := PromptPickerGui.AddEdit("xm w640 r6 ReadOnly -Wrap")
 
     pasteBtn := PromptPickerGui.AddButton("xm w90 Default", "Paste")
@@ -150,6 +151,7 @@ ShowPromptPicker() {
     PromptPickerGui.OnEvent("Escape", (*) => ClosePromptPicker())
 
     FilterPromptList()
+    AHKThemeApply(PromptPickerGui,[pasteBtn])
     PromptPickerGui.Show()
 
     ; Start in the prompt list so Up/Down immediately changes selection.

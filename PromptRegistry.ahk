@@ -1,6 +1,7 @@
 ; Standalone prompt picker for AutoHotkey v2.
 ; ## Markdown headings define tabs. Ctrl+D saves the selected startup tab.
 #Requires AutoHotkey v2.0
+#Include lib\Appearance.ahk
 #SingleInstance Force
 #Warn
 SendMode "Input"
@@ -80,7 +81,7 @@ ShowPromptPicker() {
     pickerTabs.UseTab()
     pickerGui.AddText("x12 y94 w780", "Search")
     pickerSearch := pickerGui.AddEdit("x12 y118 w780")
-    pickerList := pickerGui.AddListBox("x12 y152 w780 r8 AltSubmit", [])
+    pickerList := AHKThemeListBox(pickerGui,"x12 y152 w780 r8 AltSubmit", [])
     pickerPreview := pickerGui.AddEdit("x12 y346 w780 r6 ReadOnly -Wrap")
 
     pasteBtn := pickerGui.AddButton("x12 y505 w90 Default", "Paste")
@@ -112,6 +113,7 @@ ShowPromptPicker() {
     pickerVisible := true
     ShowActivePromptPage()
     pickerStatus.Text := "Opens on: " pickerPages[startIndex].name
+    AHKThemeApply(pickerGui,[pasteBtn])
     pickerGui.Show("w804 h548")
     pickerList.Focus()
 }
